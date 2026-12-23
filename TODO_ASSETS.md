@@ -40,7 +40,9 @@ renders the model in place of its placeholder, inheriting the exact transform.
 - **Gallery:** `public/gallery/*.jpg` — real photos in both albums: Rides
   (`ride-01…12.jpg`) and Gym (`gym-01…05.jpg`). An entry without `src` falls
   back to generated placeholder art.
-- **Favicon / OG image:** still missing (`public/` has no images yet).
+- **Favicon / link preview:** `src/app/icon.svg`, `src/app/apple-icon.png` and
+  `public/og.jpg` (1200×630, a capture of the real room). Re-shoot `og.jpg` if
+  the desk changes noticeably.
 
 ## Non-mesh assets (future)
 

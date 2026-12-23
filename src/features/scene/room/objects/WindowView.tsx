@@ -29,7 +29,7 @@
  * while the room is on screen; under reduced motion it is frozen (a still,
  * wet window).
  */
-import { useEffect, useMemo } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import {
   ShaderMaterial,
@@ -40,6 +40,9 @@ import {
   Vector4,
 } from 'three';
 import { useExperienceStore } from '@/stores/experienceStore';
+import { flashAt, nextStrikeGap, sky as weather } from '../../environment/weather';
+import { useHotspot } from '../../interaction/useHotspot';
+import { HitArea } from '../HitArea';
 import { PLACEMENT, WINDOW_SIZE } from '../layout';
 import { usePainted } from '../usePainted';
 import {
@@ -110,6 +113,7 @@ const FRAGMENT = /* glsl */ `
   uniform float uTime;
   uniform float uGain;
   uniform float uMist;
+  uniform float uFlash;
 
   varying vec3 vWorld;
   varying vec2 vPane;
@@ -229,7 +233,11 @@ const FRAGMENT = /* glsl */ `
     // --- sky --------------------------------------------------------------
     vec2 skyUv = (slope - uSkyView.xy) / uSkyView.zw;
     vec3 colour = texture2D(uSky, clamp(skyUv, 0.0, 1.0), mist).rgb;
-    vec3 haze = vec3(0.16, 0.1, 0.24);
+    // lightning somewhere behind the clouds: brightest low in the sky, and it
+    // lights the wet air between the buildings
+    vec3 bolt = vec3(0.62, 0.7, 1.0) * uFlash;
+    colour += bolt * (0.5 + 0.5 * smoothstep(1.0, 0.1, skyUv.y)) * (0.8 + colour * 3.2);
+    vec3 haze = vec3(0.16, 0.1, 0.24) + bolt * 0.14;
 
     // --- far skyline, in the haze, with its warning lights ---------------
     vec2 uvFar = slabUv(pane, slope, uDepths.x, uFarSlab);
@@ -261,6 +269,8 @@ const FRAGMENT = /* glsl */ `
     glow = 0.4 + dot(colour, vec3(0.5, 0.6, 0.9));
     colour += vec3(0.7, 0.78, 1.0) * streaks(rainNear, 12.0, 4.6, 17.0) * 0.2 * glow;
 
+    colour += bolt * 0.02;
+
     // --- the glass itself --------------------------------------------------
     // drops gather light; their lower edge catches the room
     colour *= 1.0 + drop * 0.22;
@@ -280,6 +290,11 @@ export function WindowView() {
   const phase = useExperienceStore((s) => s.phase);
   const prefersInstant = useExperienceStore((s) => s.prefersInstantEntry);
   const invalidate = useThree((s) => s.invalidate);
+  const { handlers } = useHotspot('window');
+  const strikes = useExperienceStore((s) => s.strikes);
+  const seen = useRef(strikes);
+  const struckAt = useRef(-Infinity);
+  const nextStrike = useRef<number | null>(null);
 
   const sky = usePainted(createSkyTexture, []);
   const far = useMemo(createFarSkyline, []);
@@ -327,6 +342,7 @@ export function WindowView() {
           uTime: { value: 20 },
           uGain: { value: 1.12 },
           uMist: { value: 0.9 },
+          uFlash: { value: 0 },
         },
       }),
     [sky, far, mid, near],
@@ -342,13 +358,38 @@ export function WindowView() {
   useFrame((state) => {
     if (!running) return;
     const time = material.uniforms.uTime;
-    if (time) time.value = 20 + state.clock.elapsedTime;
+    const now = state.clock.elapsedTime;
+    if (time) time.value = 20 + now;
+
+    // Lightning: now and then by itself, or because the window was clicked.
+    // Either way it goes through the store, so the thunder hears about it.
+    if (phase === 'room_idle') {
+      nextStrike.current ??= now + nextStrikeGap(Math.random());
+      if (now >= nextStrike.current) {
+        nextStrike.current = null;
+        useExperienceStore.getState().strike();
+      }
+    }
+    if (seen.current !== strikes) {
+      seen.current = strikes;
+      struckAt.current = now;
+    }
+    weather.flash = flashAt(now - struckAt.current);
+    const flash = material.uniforms.uFlash;
+    if (flash) flash.value = weather.flash;
     invalidate();
   });
 
   return (
-    <mesh position={[0, 0, 0.004]} material={material}>
-      <planeGeometry args={[WINDOW_SIZE.width, WINDOW_SIZE.height]} />
-    </mesh>
+    <>
+      <mesh position={[0, 0, 0.004]} material={material}>
+        <planeGeometry args={[WINDOW_SIZE.width, WINDOW_SIZE.height]} />
+      </mesh>
+      <HitArea
+        size={[WINDOW_SIZE.width, WINDOW_SIZE.height, 0.04]}
+        position={[0, 0, 0.02]}
+        handlers={handlers}
+      />
+    </>
   );
 }

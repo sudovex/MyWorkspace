@@ -1,36 +1,44 @@
 import type { Metadata, Viewport } from 'next';
 import { GeistSans } from 'geist/font/sans';
 import { GeistMono } from 'geist/font/mono';
-import { siteConfig } from '@/config/site';
-import { Providers } from './providers';
+import { absoluteUrl, siteConfig } from '@/config/site';
 import './globals.css';
 
-const { developer, osName } = siteConfig;
+const { developer, osName, description } = siteConfig;
+const title = `${developer.name} — ${developer.role}`;
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteConfig.url),
-  title: {
-    default: `${developer.name} — ${developer.role}`,
-    template: `%s · ${osName}`,
-  },
-  description: siteConfig.description,
+  title: { default: title, template: `%s · ${developer.name}` },
+  description,
   applicationName: osName,
   authors: [{ name: developer.name }],
+  alternates: { canonical: absoluteUrl('/') },
   openGraph: {
     type: 'website',
-    title: `${developer.name} — ${developer.role}`,
-    description: siteConfig.description,
+    url: absoluteUrl('/'),
+    title,
+    description,
     siteName: osName,
+    images: [
+      {
+        url: absoluteUrl('/og.jpg'),
+        width: 1200,
+        height: 630,
+        alt: 'A desk at night: a monitor, a neon sign, a rainy city through the window',
+      },
+    ],
   },
   twitter: {
     card: 'summary_large_image',
-    title: `${developer.name} — ${developer.role}`,
-    description: siteConfig.description,
+    title,
+    description,
+    images: [absoluteUrl('/og.jpg')],
   },
 };
 
 export const viewport: Viewport = {
-  themeColor: '#12151c',
+  themeColor: '#06070d',
   colorScheme: 'dark',
 };
 
@@ -43,9 +51,7 @@ export default function RootLayout({
       className={`dark ${GeistSans.variable} ${GeistMono.variable}`}
       suppressHydrationWarning
     >
-      <body>
-        <Providers>{children}</Providers>
-      </body>
+      <body>{children}</body>
     </html>
   );
 }

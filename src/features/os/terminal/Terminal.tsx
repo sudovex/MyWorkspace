@@ -25,6 +25,7 @@ import {
 } from 'react';
 import { SCREEN_COLORS, TERMINAL_PROMPT, TERMINAL_TITLE } from '@/config/screenTheme';
 import { isSoundAudible, useExperienceStore } from '@/stores/experienceStore';
+import { HOTSPOT_IDS } from '@/types/experience';
 import {
   useTerminalStore,
   type Segment,
@@ -156,6 +157,15 @@ export function Terminal({ canExit }: TerminalProps) {
         case 'toggleSound':
           experience.toggleSound();
           return;
+        case 'setNeon':
+          experience.setNeon(effect.index);
+          return;
+        case 'strike':
+          experience.strike();
+          return;
+        case 'party':
+          experience.setParty(true);
+          return;
         case 'startGame':
           setGame(effect.game);
           return;
@@ -191,6 +201,8 @@ export function Terminal({ canExit }: TerminalProps) {
       const result = runCommand(command, {
         history: useTerminalStore.getState().history,
         soundPlaying: isSoundAudible(useExperienceStore.getState()),
+        neon: useExperienceStore.getState().neon,
+        foundAll: useExperienceStore.getState().found.length === HOTSPOT_IDS.length,
       });
       // `clear` must wipe the echo too, so apply effects after printing.
       terminal.print(result.entries);

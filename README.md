@@ -22,10 +22,20 @@ monitor's terminal**.
 | **Certificate frame** | All your certificates                                                   |
 | **Headphones**        | The phone, on its Spotify app                                           |
 | **Soundbar**          | Mutes / unmutes the room's rain and music                               |
+| **Neon sign**         | Changes the colour of the room                                          |
+| **Window**            | A strike of lightning                                                   |
 | **Lamp** / **mug**    | Click the lamp to switch the light / the mug tells you something        |
 
 Everything is also on the dock and on keys: `T` terminal · `R` résumé ·
 `G` gallery · `C` contact · `L` lamp · `M` sound · `?` guide · `Esc` back.
+
+On a phone, swipe sideways to look along the desk. With a keyboard, `Tab` walks
+through every object and `Enter` uses it.
+
+**Links to share.** `/resume/` is the résumé as a plain printable page. Inside
+the room every place has an address: `#resume` `#experience` `#projects`
+`#skills` `#education` `#certificates` `#gallery` `#gym` `#contact` `#message`
+`#spotify` `#terminal` — e.g. `https://sudovex.github.io/MyWorkspace/#projects`.
 
 **First visit.** New visitors get one message with arrows to everything that
 can be clicked; "Start exploring" clears it. It shows once per browser — the
@@ -66,8 +76,8 @@ interface.
 ## Tech stack
 
 Next.js 15 (App Router) · React 19 · TypeScript (strict) · Tailwind CSS v4 ·
-React Three Fiber v9 · Three.js · Drei · GSAP · Framer Motion · Zustand ·
-React Query · Zod · Supabase · Resend · shadcn/ui · Vercel.
+React Three Fiber v9 · Three.js · Drei · Framer Motion · Zustand · static export
+on GitHub Pages.
 
 ## Architecture at a glance
 
@@ -80,13 +90,12 @@ src/
 │   ├── experience/ Composition root — the only place the runtimes meet
 │   ├── scene/      WebGL runtime (the room + cinematic camera)
 │   ├── interface/  DOM over the room (HUD, dock, résumé / gallery / contact)
-│   ├── os/         DOM runtime (the monitor's terminal)
-│   └── easter-eggs/
+│   ├── audio/      Generated rain, music and thunder
+│   └── os/         DOM runtime (the monitor's terminal)
 ├── hooks/          Cross-feature reusable hooks
-├── lib/            utils, env (Zod), Supabase clients
-├── stores/         Zustand state (experience FSM, windows, OS, terminal)
-├── types/          Framework-free domain models
-└── components/ui/  shadcn primitives
+├── lib/            Small pure helpers (places, messages, photos, storage)
+├── stores/         Zustand state (experience FSM, terminal)
+└── types/          Framework-free domain models
 ```
 
 **Golden rule:** `scene/`, `interface/` and `os/` never import from each
@@ -99,7 +108,7 @@ Requires Node ≥ 20.11 (see `.nvmrc`).
 
 ```bash
 npm install          # or pnpm install
-cp .env.example .env.local   # optional at this stage; app runs without secrets
+cp .env.example .env.local   # optional
 npm run dev
 ```
 
@@ -120,6 +129,7 @@ walker. The intro is shorter on return visits — clear the
 | `lint`            | ESLint (flat config, Next + TS + Prettier) |
 | `typecheck`       | `tsc --noEmit`                             |
 | `format`          | Prettier write                             |
+| `photos`          | Web-sized gallery copies (runs by itself before `dev` and `build`) |
 
 ## Deploying (GitHub Pages)
 
@@ -159,7 +169,7 @@ workflow ship in M6. See `.env.example`.
 - [x] **M3 — Room interactivity**: eight clickable objects, beacons, hover labels, parallax, dock + keys.
 - [x] **M4 — The transition**: monitor → terminal handoff (DOM laid over the glass), canvas freeze.
 - [ ] M5 — OS core (desktop, window manager, shortcuts) — the terminal is the whole OS for now
-- [~] M6 — Terminal + backend: terminal shipped; `sudo hire shubham` opens contact, no Supabase/Resend yet
+- [~] M6 — Terminal + backend: terminal shipped; messages go out through the visitor's own WhatsApp or mail app
 - [~] M7 — Content apps: résumé, gallery (placeholder photos) and contact shipped as panels
 - [ ] M8 — Sandbox demos
 - [ ] M9 — Easter eggs + polish

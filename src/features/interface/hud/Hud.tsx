@@ -34,6 +34,7 @@ import {
 } from 'lucide-react';
 import { profile } from '@/content';
 import { useExperienceStore } from '@/stores/experienceStore';
+import { HOTSPOT_IDS } from '@/types/experience';
 
 interface DockItem {
   key: string;
@@ -144,6 +145,47 @@ function SoundButton() {
   );
 }
 
+/**
+ * How much of the room has been tried. Stays out of the way until the first
+ * object is clicked, then quietly suggests there is more.
+ */
+function FoundChip() {
+  const found = useExperienceStore((s) => s.found.length);
+  const total = HOTSPOT_IDS.length;
+  if (found === 0) return null;
+  const turn = 2 * Math.PI * 6;
+  return (
+    <span
+      title={`You have tried ${found} of the ${total} things in this room`}
+      data-found={found}
+      className="hidden h-[30px] items-center gap-2 rounded-full border border-white/12 bg-[#12152a]/80 px-3 font-mono text-[11px] text-white/75 tabular-nums lg:flex"
+    >
+      <svg viewBox="0 0 16 16" className="size-3.5 -rotate-90" aria-hidden>
+        <circle
+          cx="8"
+          cy="8"
+          r="6"
+          fill="none"
+          strokeWidth="2.5"
+          className="stroke-white/15"
+        />
+        <circle
+          cx="8"
+          cy="8"
+          r="6"
+          fill="none"
+          strokeWidth="2.5"
+          strokeLinecap="round"
+          strokeDasharray={`${(found / total) * turn} ${turn}`}
+          className="stroke-amber-200 transition-[stroke-dasharray] duration-700"
+        />
+      </svg>
+      <span className="sr-only">Objects found: </span>
+      {found}/{total}
+    </span>
+  );
+}
+
 /** The edge tab that turns the camera to the left wall, or back to the desk. */
 function LookTab({ side }: { side: 'left' | 'right' }) {
   const setRoomView = useExperienceStore((s) => s.setRoomView);
@@ -175,6 +217,7 @@ export function Hud() {
     (s) => s.phase === 'room_idle' && s.activePanel === null && !s.guideOpen,
   );
   const roomView = useExperienceStore((s) => s.roomView);
+  const hasPanned = useExperienceStore((s) => s.hasPanned);
   const time = useClock('Asia/Kolkata');
 
   // The dock's keys. Ignored while typing anywhere or holding a modifier.
@@ -237,7 +280,8 @@ export function Hud() {
                 {profile.name}
               </p>
               <p className="mt-0.5 font-mono text-[11px] text-white/60">
-                {profile.role} · {profile.company}
+                {profile.role}
+                <span className="hidden sm:inline"> · {profile.company}</span>
               </p>
             </div>
           </motion.div>
@@ -259,6 +303,7 @@ export function Hud() {
             <span className="hidden font-mono text-[11px] tracking-wide text-white/55 sm:inline">
               PUNE <span className="text-white/85 tabular-nums">{time}</span> IST
             </span>
+            <FoundChip />
             <SoundButton />
             <button
               type="button"
@@ -293,7 +338,23 @@ export function Hud() {
                   </span>
                 </>
               ) : (
-                'click anything on the desk — or use the dock'
+                <>
+                  <span className="hidden [@media(pointer:fine)]:inline">
+                    click anything on the desk — or use the dock
+                  </span>
+                  <span className="[@media(pointer:fine)]:hidden">
+                    {hasPanned ? (
+                      'tap anything on the desk'
+                    ) : (
+                      <>
+                        <span className="portrait:hidden">tap anything on the desk</span>
+                        <span className="landscape:hidden">
+                          ‹ swipe to look around — tap anything ›
+                        </span>
+                      </>
+                    )}
+                  </span>
+                </>
               )}
             </p>
             <nav

@@ -20,12 +20,14 @@
  * handset's width (container query units), so the phone is the same phone at
  * any viewport size. Links and handles come from `content/profile.ts`.
  */
-import { useEffect, useState, type CSSProperties } from 'react';
+import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import {
   ArrowUpRight,
   BatteryFull,
+  Check,
   ChevronLeft,
+  Copy,
   FileText,
   Github,
   Globe,
@@ -41,6 +43,7 @@ import {
   type LucideIcon,
 } from 'lucide-react';
 import { profile } from '@/content';
+import { MESSAGE_MAX, mailLink, whatsappLink } from '@/lib/message';
 import { spotifyEmbed } from '@/lib/spotify';
 import { useExperienceStore } from '@/stores/experienceStore';
 import { type PhoneView } from '@/types/experience';
@@ -346,6 +349,107 @@ function SpotifyScreen({ onBack }: { onBack: () => void }) {
   );
 }
 
+/** A text field. Never under 16px: iOS zooms the whole page into smaller ones. */
+const FIELD =
+  'w-full rounded-[1em] border border-white/15 bg-white/[0.1] px-[1em] py-[0.75em] text-[max(16px,1em)] text-white outline-none placeholder:text-white/45 focus:border-white/45';
+
+/**
+ * Write a message here; WhatsApp or the visitor's mail app sends it. The site
+ * has no server, so nothing typed goes anywhere until they press send there.
+ */
+function MessageScreen({ onBack }: { onBack: () => void }) {
+  const [name, setName] = useState('');
+  const [message, setMessage] = useState('');
+  const [copied, setCopied] = useState(false);
+  const draft = { name, message };
+  const ready = message.trim().length > 0;
+
+  const copyAddress = async () => {
+    try {
+      await navigator.clipboard.writeText(links.email.handle);
+      setCopied(true);
+      window.setTimeout(() => setCopied(false), 1800);
+    } catch {
+      // clipboard blocked: the address is on screen to select by hand
+    }
+  };
+
+  const send =
+    'flex flex-1 items-center justify-center gap-[0.45em] rounded-full py-[0.8em] text-[0.9em] font-semibold transition-[transform,opacity] active:scale-[0.97]';
+
+  return (
+    <motion.div
+      className="absolute inset-0 flex flex-col px-[1.25em] pt-[4em] pb-[2.9em] text-white"
+      style={{ background: 'linear-gradient(180deg, #171a33 0%, #0d0f1d 100%)' }}
+      initial={{ opacity: 0, scale: 0.9 }}
+      animate={{ opacity: 1, scale: 1 }}
+      transition={{ duration: 0.4, ease: EASE }}
+    >
+      <button
+        type="button"
+        onClick={onBack}
+        className="-ml-[0.4em] flex cursor-pointer items-center gap-[0.1em] self-start rounded-full py-[0.3em] pr-[0.7em] pl-[0.2em] text-[0.85em] font-medium text-white/85 transition-colors hover:bg-white/10"
+      >
+        <ChevronLeft className="size-[1.3em]" />
+        Home
+      </button>
+      <h3 className="mt-[0.7em] text-[1.7em] leading-tight font-bold tracking-[-0.03em]">
+        New message
+      </h3>
+      <p className="mt-[0.3em] text-[0.8em] text-white/60">
+        To {profile.name} · {profile.location.split(',')[0]}
+      </p>
+      <div className="mt-[1.2em] flex min-h-0 flex-1 flex-col gap-[0.7em]">
+        <input
+          value={name}
+          onChange={(event) => setName(event.target.value)}
+          placeholder="Your name"
+          aria-label="Your name"
+          autoComplete="name"
+          maxLength={80}
+          className={FIELD}
+        />
+        <textarea
+          value={message}
+          onChange={(event) => setMessage(event.target.value)}
+          placeholder="A role, a project, a route worth riding…"
+          aria-label="Your message"
+          maxLength={MESSAGE_MAX}
+          className={`${FIELD} quiet-scroll min-h-[5em] flex-1 resize-none leading-snug`}
+        />
+      </div>
+      <div className="mt-[0.9em] flex gap-[0.6em]">
+        <a
+          href={ready ? whatsappLink(links.whatsapp.url, draft) : undefined}
+          aria-disabled={!ready}
+          target="_blank"
+          rel="noreferrer"
+          className={`${send} bg-[#25d366] text-[#06210f] ${ready ? '' : 'pointer-events-none opacity-40'}`}
+        >
+          <MessageCircle className="size-[1.15em]" />
+          WhatsApp
+        </a>
+        <a
+          href={ready ? mailLink(links.email.url, draft) : undefined}
+          aria-disabled={!ready}
+          className={`${send} bg-white text-[#14173a] ${ready ? '' : 'pointer-events-none opacity-40'}`}
+        >
+          <Mail className="size-[1.15em]" />
+          Email
+        </a>
+      </div>
+      <button
+        type="button"
+        onClick={() => void copyAddress()}
+        className="mt-[0.7em] flex cursor-pointer items-center justify-center gap-[0.45em] rounded-full py-[0.4em] text-[0.76em] text-white/65 transition-colors hover:text-white"
+      >
+        {copied ? <Check className="size-[1.1em]" /> : <Copy className="size-[1.1em]" />}
+        <span aria-live="polite">{copied ? 'Address copied' : links.email.handle}</span>
+      </button>
+    </motion.div>
+  );
+}
+
 export function PhonePanel() {
   const close = useExperienceStore((s) => s.closePanel);
   const openPanel = useExperienceStore((s) => s.openPanel);
@@ -356,9 +460,14 @@ export function PhonePanel() {
   const [now] = useState(() => new Date());
   const [unlocked, setUnlocked] = useState(false);
   // The headphones (and the terminal's `spotify`) open the phone on Spotify.
-  const [view, setView] = useState<PhoneView>(
-    () => useExperienceStore.getState().panelView ?? 'home',
-  );
+  // `null` once closed, but the phone is still on screen on its way down
+  const wanted = useExperienceStore((s) => s.panelView);
+  const open = useExperienceStore((s) => s.activePanel === 'contact');
+  const lastView = useRef<PhoneView>('home');
+  if (open) lastView.current = wanted ?? 'home';
+  const view = lastView.current;
+  const setPanelPlace = useExperienceStore((s) => s.setPanelPlace);
+  const setView = (next: PhoneView) => setPanelPlace({ view: next });
 
   const time = now.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
   const date = now.toLocaleDateString('en-US', {
@@ -544,22 +653,28 @@ export function PhonePanel() {
                     </motion.section>
 
                     {/* the one thing to do if you do nothing else */}
-                    <motion.a
-                      href={links.email.url}
-                      className="group mt-auto flex items-center justify-center gap-[0.5em] rounded-full bg-white py-[0.8em] text-[0.92em] font-semibold text-[#14173a] shadow-[0_0.5em_1.4em_rgba(0,0,0,0.35)] transition-transform hover:scale-[1.02] active:scale-[0.98]"
+                    <motion.button
+                      type="button"
+                      onClick={() => setView('message')}
+                      className="group mt-auto flex cursor-pointer items-center justify-center gap-[0.5em] rounded-full bg-white py-[0.8em] text-[0.92em] font-semibold text-[#14173a] shadow-[0_0.5em_1.4em_rgba(0,0,0,0.35)] transition-transform hover:scale-[1.02] active:scale-[0.98]"
                       initial={{ opacity: 0, y: 22 }}
                       animate={{ opacity: 1, y: 0 }}
                       transition={{ duration: 0.55, delay: 0.62, ease: EASE }}
                     >
                       Say hello
                       <ArrowUpRight className="size-[1.1em] transition-transform group-hover:translate-x-[0.12em] group-hover:-translate-y-[0.12em]" />
-                    </motion.a>
+                    </motion.button>
                   </div>
                 )}
 
                 {/* -------------------------- spotify app ------------------------ */}
                 {unlocked && view === 'spotify' && (
                   <SpotifyScreen onBack={() => setView('home')} />
+                )}
+
+                {/* --------------------------- message --------------------------- */}
+                {unlocked && view === 'message' && (
+                  <MessageScreen onBack={() => setView('home')} />
                 )}
 
                 {/* ------------------------- lock screen ------------------------- */}

@@ -26,7 +26,7 @@ import { ALBUMS, albumItems, type GalleryItem } from '@/content';
 import { useExperienceStore } from '@/stores/experienceStore';
 import { GALLERY_ALBUMS, type GalleryAlbum } from '@/types/experience';
 import { cn } from '@/lib/utils';
-import { asset } from '@/lib/asset';
+import { photo, type PhotoSize } from '@/lib/photo';
 import { PanelShell } from './PanelShell';
 import { PlaceholderArt } from './PlaceholderArt';
 import { balancedMasonry } from './masonry';
@@ -65,20 +65,19 @@ function useColumnCount(): number {
 
 function Frame({
   item,
-  sizes,
+  size,
   priority = false,
 }: {
   item: GalleryItem;
-  sizes: string;
+  size: PhotoSize;
   priority?: boolean;
 }) {
   if (item.src) {
     return (
       <Image
-        src={asset(item.src)}
+        src={photo(item.src, size)}
         alt={item.title}
         fill
-        sizes={sizes}
         priority={priority}
         className="object-cover"
         style={item.focus ? { objectPosition: item.focus } : undefined}
@@ -162,15 +161,7 @@ export function GalleryPanel() {
               style={isPortrait(open) ? { aspectRatio: open.aspect } : undefined}
               transition={{ type: 'spring', stiffness: 260, damping: 30 }}
             >
-              <Frame
-                item={open}
-                sizes={
-                  isPortrait(open)
-                    ? '(min-width: 1024px) 28rem, 60vw'
-                    : '(min-width: 1024px) 56rem, 92vw'
-                }
-                priority
-              />
+              <Frame item={open} size="full" priority />
             </motion.div>
             <button
               type="button"
@@ -214,7 +205,7 @@ export function GalleryPanel() {
                     : 'border-transparent opacity-45 hover:opacity-90',
                 )}
               >
-                <Frame item={item} sizes="4rem" />
+                <Frame item={item} size="tile" />
               </button>
             ))}
           </div>
@@ -252,15 +243,7 @@ export function GalleryPanel() {
           transition={{ type: 'spring', stiffness: 260, damping: 30 }}
         >
           <div className="relative size-full transition-transform duration-700 ease-out group-hover:scale-[1.07]">
-            <Frame
-              item={item}
-              sizes={
-                portrait
-                  ? '(min-width: 1024px) 18rem, (min-width: 640px) 33vw, 50vw'
-                  : '(min-width: 768px) 36rem, 50vw'
-              }
-              priority={i < 4}
-            />
+            <Frame item={item} size={portrait ? 'tile' : 'full'} priority={i < 4} />
           </div>
         </motion.div>
         <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/75 via-black/5 to-transparent opacity-70 transition-opacity duration-300 group-hover:opacity-100" />
@@ -319,6 +302,7 @@ export function GalleryPanel() {
                 onClick={() => {
                   setOpenIndex(null);
                   setAlbum(id);
+                  useExperienceStore.getState().setPanelPlace({ album: id });
                 }}
                 className={cn(
                   'cursor-pointer rounded-full border px-4 py-1.5 text-[13px] font-medium transition-colors',

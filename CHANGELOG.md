@@ -2,6 +2,54 @@
 
 All notable changes per milestone.
 
+## The big polish pass (Dec 2026)
+
+### Phones
+- **iPhones now get the 3D room.** Safari reports 4 CPU cores on every iPhone,
+  and the old rule sent any phone with ≤4 cores to the flat terminal. Phones
+  are now judged by memory; slow ones still shed shadows and effects at run
+  time (`useDeviceTier.ts`, tested).
+- On an upright phone the camera stays close — the monitor fills the width —
+  and a **sideways swipe slides along the desk** (`camera/pan.ts`). Touches no
+  longer trigger the cursor's parallax or the turn to the left wall.
+- The name no longer runs under the sound button; the hint and the first-visit
+  guide say "swipe" and "tap" on touch screens.
+
+### Links
+- **Every place has an address**: `#resume`, `#experience`, `#projects`,
+  `#skills`, `#education`, `#certificates`, `#gallery`, `#gym`, `#contact`,
+  `#message`, `#spotify`, `#terminal`. Opening one of these links skips the
+  intro. The browser's **Back button closes** a panel or the terminal instead
+  of leaving the site (`lib/places.ts`, `interface/usePlaces.ts`).
+- **`/resume/`** — the whole résumé as a plain, printable page that needs no
+  JavaScript. Linked from the intro, the résumé panel and `resume --page`.
+- Link preview image, favicon, Apple icon, canonical URLs, structured data
+  (schema.org Person), sitemap, robots, and a 404 page.
+- Removed Web Messenger's live link: its host, 000webhost, has shut down.
+
+### Room
+- The **neon sign is clickable**: five colours, and the light behind the
+  monitor and along the desk follows. Remembered between visits. Also `neon`
+  in the terminal. Its glow is no longer cut off at both ends.
+- **Lightning and thunder** — rare, soft, never more than two swells of light,
+  off under reduced motion. Click the window or type `thunder` to ask for one.
+- A counter of objects tried (x/14). Finding all of them unlocks `party`.
+- The phone's "Say hello" opens a **message composer** that hands the text to
+  WhatsApp or the visitor's mail app. Nothing is stored or sent by the site.
+
+### Accessibility
+- Every object is reachable with Tab and responds as if hovered (`RoomNav`).
+- Focus stays inside an open panel. A skip link leads to `/resume/`. Links in
+  the hidden mirror are out of the Tab order.
+
+### Lighter
+- Panels and the terminal load after the room: first-load JS 210 → 186 kB.
+- `scripts/photos.mjs` makes WebP copies of the gallery photos before `dev`
+  and `build`; opening the gallery downloads small tiles, not full photos.
+- Removed unused code and packages: Supabase, Resend, zod, GSAP, React Query,
+  class-variance-authority, tw-animate-css, `osStore`, `windowStore`, empty
+  feature folders.
+
 ## Three more rides (Nov 2026)
 
 ### Added

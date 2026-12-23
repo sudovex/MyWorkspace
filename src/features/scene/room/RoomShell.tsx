@@ -6,7 +6,10 @@
  * `objects/WindowView.tsx` — with its light pooling across the floor. An open diorama (no right wall, no ceiling) so the wide establishing
  * shot can see in.
  */
-import { AdditiveBlending, DoubleSide } from 'three';
+import { useRef } from 'react';
+import { useFrame } from '@react-three/fiber';
+import { AdditiveBlending, DoubleSide, type PointLight } from 'three';
+import { sky } from '../environment/weather';
 import { AssetSlot } from '../assets/AssetSlot';
 import { BACK_WALL_Z, FLOOR_Y, LEFT_WALL_X, PLACEMENT, WINDOW_SIZE } from './layout';
 import { usePainted } from './usePainted';
@@ -21,6 +24,8 @@ import { WindowView } from './objects/WindowView';
 
 const WALL_HEIGHT = 3.4;
 const WALL_CENTER_Y = FLOOR_Y + WALL_HEIGHT / 2;
+/** The window's light on an ordinary night. */
+const MOONLIGHT = 1.5;
 const FRAME = '#14151c';
 /** Matches the scene's backdrop / fog — what the room dissolves into. */
 const DARK = '#06070d';
@@ -30,6 +35,12 @@ const FALLOFF = { from: 1.25, to: 3.1 } as const;
 function Window() {
   const { width, height } = WINDOW_SIZE;
   const bar = 0.035;
+  const light = useRef<PointLight>(null);
+
+  // lightning outside throws a little extra light into the room
+  useFrame(() => {
+    if (light.current) light.current.intensity = MOONLIGHT + sky.flash * 4.5;
+  });
 
   return (
     <AssetSlot id="window" position={[...PLACEMENT.window]}>
@@ -58,9 +69,10 @@ function Window() {
       </mesh>
       {/* the window's own light, spilling into the room */}
       <pointLight
+        ref={light}
         position={[0, 0.05, 0.45]}
         color="#7aa2ff"
-        intensity={1.5}
+        intensity={MOONLIGHT}
         distance={3.4}
         decay={2}
       />

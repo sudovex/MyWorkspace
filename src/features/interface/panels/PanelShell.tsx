@@ -6,7 +6,8 @@
  * you clicked had been lifted toward you.
  *
  * Owns the behaviour all panels share: Esc and backdrop-click close, focus
- * moves into the dialog on open and back to where it was on close, and the
+ * moves into the dialog on open, stays inside it while it is open, and goes
+ * back to where it was on close, and the
  * entrance waits a beat when a room object opened it so the camera's lean is
  * seen first.
  */
@@ -35,6 +36,26 @@ interface PanelShellProps {
 /** How long the sheet waits for the camera when a room object opened it. */
 export const CAMERA_LEAD_S = 0.3;
 
+const FOCUSABLE =
+  'a[href], button:not([disabled]), input:not([disabled]), textarea:not([disabled]), iframe, [tabindex="0"]';
+
+/** Tab past the last control wraps to the first, and Shift+Tab the reverse. */
+function keepFocusInside(sheet: HTMLElement | null, event: KeyboardEvent): void {
+  if (!sheet) return;
+  const all = [...sheet.querySelectorAll<HTMLElement>(FOCUSABLE)].filter(
+    (el) => el.getClientRects().length > 0,
+  );
+  const first = all[0];
+  const last = all[all.length - 1];
+  if (!first || !last) return;
+  const current = document.activeElement;
+  const outside = !sheet.contains(current) || current === sheet;
+  if (event.shiftKey ? outside || current === first : outside || current === last) {
+    event.preventDefault();
+    (event.shiftKey ? last : first).focus();
+  }
+}
+
 export function PanelShell({
   label,
   children,
@@ -59,6 +80,10 @@ export function PanelShell({
     const previouslyFocused = document.activeElement as HTMLElement | null;
     sheetRef.current?.focus({ preventScroll: true });
     const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'Tab' && isPresentRef.current) {
+        keepFocusInside(sheetRef.current, event);
+        return;
+      }
       // Once closing, Esc belongs to whatever is underneath (e.g. the terminal).
       if (event.key !== 'Escape' || !isPresentRef.current) return;
       event.stopPropagation();

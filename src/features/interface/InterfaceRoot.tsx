@@ -9,17 +9,45 @@
  * It knows nothing about three.js and never imports from `features/scene` or
  * `features/os`; it reads and writes `experienceStore` only.
  */
+import { useEffect } from 'react';
+import dynamic from 'next/dynamic';
 import { AnimatePresence, MotionConfig } from 'framer-motion';
-import { useExperienceStore } from '@/stores/experienceStore';
+import { canOpenPanel, useExperienceStore } from '@/stores/experienceStore';
 import { Hud } from './hud/Hud';
 import { HoverLabel } from './hud/HoverLabel';
 import { IntroTitle } from './hud/IntroTitle';
 import { Toast } from './hud/Toast';
+import { Memory } from './hud/Memory';
 import { Guide } from './guide/Guide';
-import { ResumePanel } from './panels/ResumePanel';
-import { GalleryPanel } from './panels/GalleryPanel';
-import { PhonePanel } from './panels/PhonePanel';
-import { CertificatesPanel } from './panels/CertificatesPanel';
+import { usePlaces } from './usePlaces';
+
+// Panels are a click away, not on screen: they load after the room does.
+const loadResume = () => import('./panels/ResumePanel').then((m) => m.ResumePanel);
+const loadGallery = () => import('./panels/GalleryPanel').then((m) => m.GalleryPanel);
+const loadPhone = () => import('./panels/PhonePanel').then((m) => m.PhonePanel);
+const loadCertificates = () =>
+  import('./panels/CertificatesPanel').then((m) => m.CertificatesPanel);
+
+const ResumePanel = dynamic(loadResume, { ssr: false });
+const GalleryPanel = dynamic(loadGallery, { ssr: false });
+const PhonePanel = dynamic(loadPhone, { ssr: false });
+const CertificatesPanel = dynamic(loadCertificates, { ssr: false });
+
+/** Fetch every panel once the visitor is somewhere they can open one. */
+function usePanelPreload(): void {
+  const ready = useExperienceStore((s) => canOpenPanel(s.phase));
+  useEffect(() => {
+    if (!ready) return;
+    void Promise.all([
+      loadResume(),
+      loadGallery(),
+      loadPhone(),
+      loadCertificates(),
+    ]).catch(
+      () => undefined, // offline: opening one will try again
+    );
+  }, [ready]);
+}
 
 interface InterfaceRootProps {
   /** False on the low-power path: there is no room, so no HUD over it. */
@@ -28,6 +56,8 @@ interface InterfaceRootProps {
 
 export function InterfaceRoot({ hasRoom }: InterfaceRootProps) {
   const activePanel = useExperienceStore((s) => s.activePanel);
+  usePlaces(hasRoom);
+  usePanelPreload();
 
   return (
     <MotionConfig reducedMotion="user">
@@ -39,6 +69,7 @@ export function InterfaceRoot({ hasRoom }: InterfaceRootProps) {
           <Guide />
         </>
       )}
+      <Memory />
       <Toast />
       <AnimatePresence>
         {activePanel === 'resume' && <ResumePanel key="resume" />}

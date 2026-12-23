@@ -19,7 +19,9 @@ import {
   projects,
   skills,
 } from '@/content';
+import { NEON_COLOURS, neonColour, neonIndex } from '@/config/neon';
 import { siteConfig } from '@/config/site';
+import { asset } from '@/lib/asset';
 import { type Segment, type TerminalEntry } from '@/stores/terminalStore';
 import {
   GALLERY_ALBUMS,
@@ -42,6 +44,9 @@ export type TerminalEffect =
   | { type: 'clear' }
   | { type: 'toggleLamp' }
   | { type: 'toggleSound' }
+  | { type: 'setNeon'; index: number }
+  | { type: 'strike' }
+  | { type: 'party' }
   | { type: 'startGame'; game: 'snake' };
 
 export interface CommandResult {
@@ -95,6 +100,10 @@ export interface CommandContext {
   history?: readonly string[];
   /** Whether the room's ambience is currently audible. */
   soundPlaying?: boolean;
+  /** Index into `NEON_COLOURS` of the sign's colour now. */
+  neon?: number;
+  /** Whether every object in the room has been found. */
+  foundAll?: boolean;
 }
 
 type Handler = (args: string[], context: CommandContext) => CommandResult;
@@ -155,13 +164,17 @@ function projectsCommand(): CommandResult {
       line(dim(`0${i + 1}  `), strong(project.name), dim(`  —  ${project.blurb}`)),
       ...wrap(project.description, 72).map((text) => line(dim('    '), text)),
       line(dim('    '), ok(project.stack.join(' · '))),
-      line(
-        dim('    '),
-        ...project.links.flatMap((l, j) => [
-          ...(j > 0 ? [dim('   ')] : []),
-          link(`${l.label} ↗`, l.url),
-        ]),
-      ),
+      ...(project.links.length === 0
+        ? []
+        : [
+            line(
+              dim('    '),
+              ...project.links.flatMap((l, j) => [
+                ...(j > 0 ? [dim('   ')] : []),
+                link(`${l.label} ↗`, l.url),
+              ]),
+            ),
+          ]),
       gap,
     );
   });
@@ -247,6 +260,12 @@ function resumeCommand(args: string[]): CommandResult {
       [{ type: 'openUrl', url: profile.resumeUrl }],
     );
   }
+  if (args.includes('--page')) {
+    return print(
+      [line(ok('Opening the plain page in a new tab…'))],
+      [{ type: 'openUrl', url: asset('/resume/') }],
+    );
+  }
   if (args.includes('--open')) {
     return print(
       [line(ok('Opening the résumé…'))],
@@ -326,7 +345,10 @@ const FILES: Record<string, Handler> = {
  */
 export const HELP: readonly { name: string; description: string }[] = [
   { name: 'about', description: 'who I am, in a paragraph' },
-  { name: 'resume', description: 'view the résumé  (--open full view · --pdf download)' },
+  {
+    name: 'resume',
+    description: 'view the résumé  (--pdf download · --page plain page)',
+  },
   { name: 'experience', description: "where I've worked" },
   { name: 'projects', description: "things I've built" },
   { name: 'skills', description: 'the toolbox' },
@@ -350,6 +372,8 @@ export const HELP: readonly { name: string; description: string }[] = [
   { name: 'history', description: 'commands you have run' },
   { name: 'lamp', description: 'flip the desk lamp' },
   { name: 'sound', description: 'mute / unmute the rain and music  (sound off)' },
+  { name: 'neon', description: 'change the colour of the room  (neon cyan)' },
+  { name: 'thunder', description: 'ask the weather for a little drama' },
   { name: 'coffee', description: 'take a sip' },
   { name: 'snake', description: 'play snake  (arrows / WASD, esc to quit)' },
   { name: 'sudo', description: 'try: sudo hire shubham' },
@@ -376,6 +400,33 @@ function sound(args: string[], context: CommandContext): CommandResult {
         : line(ok('Muted.'), dim('  type /sound to bring it back')),
     ],
     [{ type: 'toggleSound' }],
+  );
+}
+
+/** `neon` steps to the next colour; `neon cyan` picks one. */
+function neon(args: string[], context: CommandContext): CommandResult {
+  const wanted = args[0];
+  const index =
+    wanted === undefined
+      ? ((context.neon ?? 0) + 1) % NEON_COLOURS.length
+      : neonIndex(wanted);
+  if (index < 0) {
+    return print([
+      line(
+        dim('usage: '),
+        'neon',
+        dim(` [${NEON_COLOURS.map((colour) => colour.id).join('|')}]`),
+      ),
+    ]);
+  }
+  return print(
+    [
+      line(
+        ok(`Neon set to ${neonColour(index).id}.`),
+        dim('  (look at the room when you leave)'),
+      ),
+    ],
+    [{ type: 'setNeon', index }],
   );
 }
 
@@ -482,6 +533,22 @@ const COMMANDS: Record<string, Handler> = {
       [{ type: 'toggleLamp' }],
     ),
   sound,
+  neon,
+  thunder: () =>
+    print(
+      [line(ok('Somewhere past the ring road…'), dim('  (sound on helps)'))],
+      [{ type: 'strike' }],
+    ),
+  party: (_args, context) =>
+    context.foundAll
+      ? print([line(accent('Lights.'))], [{ type: 'exit' }, { type: 'party' }])
+      : print([
+          line(
+            dim('Not yet. There are still things in the room you have not tried — '),
+            run('exit', 'exit'),
+            dim(' and click around.'),
+          ),
+        ]),
   mute: (_args, context) => sound(['off'], context),
   unmute: (_args, context) => sound(['on'], context),
   snake: () =>
@@ -562,7 +629,9 @@ const COMMANDS: Record<string, Handler> = {
 };
 
 /** Every top-level command name, for Tab completion. */
-export const COMMAND_NAMES: readonly string[] = Object.keys(COMMANDS).sort();
+export const COMMAND_NAMES: readonly string[] = Object.keys(COMMANDS)
+  .filter((name) => name !== 'party')
+  .sort();
 
 /**
  * Split into command + args, collapsing whitespace. A leading slash on the

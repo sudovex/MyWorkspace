@@ -215,4 +215,18 @@ describe('experience store', () => {
     useExperienceStore.getState().toggleSound();
     expect(isSoundAudible(useExperienceStore.getState())).toBe(true);
   });
+
+  it('counts each object once', () => {
+    const store = useExperienceStore.getState();
+    expect(store.markFound('mug')).toBe(true);
+    expect(store.markFound('mug')).toBe(false);
+    expect(useExperienceStore.getState().found).toEqual(['mug']);
+  });
+
+  it('drops anything it does not recognise from storage', () => {
+    useExperienceStore.getState().setFound(['mug', 'bogus' as never]);
+    expect(useExperienceStore.getState().found).toEqual(['mug']);
+    useExperienceStore.getState().setNeon(99);
+    expect(useExperienceStore.getState().neon).toBe(0);
+  });
 });

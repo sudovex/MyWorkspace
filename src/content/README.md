@@ -10,4 +10,4 @@ be server-rendered for SEO/accessibility and edited without touching UI code.
 | `gallery.ts` | The helmet's gallery — set `src` to a file under `/public/gallery/` |
 | `facts.ts`   | What the coffee mug says                                            |
 
-Supabase is used only for submissions, never for content.
+There is no database: the site is static.

@@ -222,14 +222,20 @@ export function Guide() {
               id="guide-title"
               className="mt-2 text-[19px] leading-snug font-semibold tracking-[-0.01em] text-white"
             >
-              Everything on this desk is clickable.
+              Everything on this desk does something.
             </h2>
             <p
               id="guide-body"
               className="mt-2 text-[13.5px] leading-relaxed text-white/65"
             >
-              Follow an arrow, click, and see what happens. The monitor is a real terminal
-              you can type in.
+              <span className="[@media(max-aspect-ratio:1/1)]:hidden">
+                Follow an arrow, click, and see what happens. The monitor is a real
+                terminal you can type in.
+              </span>
+              <span className="[@media(min-aspect-ratio:1/1)]:hidden">
+                Swipe left and right to look along the desk, and tap whatever catches your
+                eye. The monitor is a real terminal you can type in.
+              </span>
             </p>
             <button
               ref={buttonRef}

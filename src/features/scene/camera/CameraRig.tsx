@@ -25,6 +25,10 @@
  *    leaving the desk bakes whatever is left of it into the base first, so
  *    no move ever starts with a jump.
  *
+ *  - the desk pan (`pan.ts`): on an upright phone a sideways drag slides the
+ *    camera along the desk. Touch only; the cursor-driven layers (parallax and
+ *    the turn to the left wall) ignore touches, which have no hover.
+ *
  * Performance: `frameloop="demand"` — frames are requested via `invalidate()`
  * only while something is animating. `os_active` renders nothing at all.
  *
@@ -40,6 +44,7 @@ import { CAMERA_POSES, leftPoseFor, restingPose, type CameraPose } from './poses
 import { isPushInComplete, pushInLookAtAt, pushInPositionAt } from './introTimeline';
 import { idleYOffsetAt, idleLookAtDriftAt } from './idleBreathing';
 import { parallaxTargetAt } from './mouseParallax';
+import { DRAG_SLOP_PX, clampPan, flickTarget, metresPerPixel, panLimitFor } from './pan';
 import { LOOK_SECONDS, approach, nextRoomView } from './sideLook';
 import { easeInOutCubic } from '../utils/easing';
 import { SCREEN } from '../room/layout';
@@ -94,6 +99,10 @@ export function CameraRig() {
   const leftTarget = useRef(new Vector3());
   const lookedPosition = useRef(new Vector3());
   const lookedTarget = useRef(new Vector3());
+  /** Sideways slide along the desk, metres: where it is, and where it is going. */
+  const pan = useRef(0);
+  const panGoal = useRef(0);
+  const touching = useRef(false);
 
   /** Blend `position` / `target` toward the left-wall pose by the eased turn. */
   const applyLook = (position: Vector3, target: Vector3) => {
@@ -147,6 +156,72 @@ export function CameraRig() {
     };
   };
 
+  // Drag sideways to slide along the desk (upright phones only).
+  useEffect(() => {
+    const el = gl.domElement;
+    let drag: { id: number; x: number; from: number; at: number; speed: number } | null =
+      null;
+    let moved = false;
+
+    const usable = () => {
+      const s = useExperienceStore.getState();
+      return (
+        s.phase === 'room_idle' &&
+        s.activePanel === null &&
+        !s.guideOpen &&
+        s.roomView === 'desk' &&
+        panLimitFor(aspect) > 0
+      );
+    };
+    const onDown = (event: PointerEvent) => {
+      touching.current = event.pointerType === 'touch';
+      if (!touching.current || !event.isPrimary || !usable()) return;
+      moved = false;
+      drag = {
+        id: event.pointerId,
+        x: event.clientX,
+        from: panGoal.current,
+        at: event.timeStamp,
+        speed: 0,
+      };
+    };
+    const onMove = (event: PointerEvent) => {
+      touching.current = event.pointerType === 'touch';
+      if (!drag || event.pointerId !== drag.id) return;
+      const dx = event.clientX - drag.x;
+      if (!moved && Math.abs(dx) < DRAG_SLOP_PX) return;
+      moved = true;
+      const next = clampPan(drag.from - dx * metresPerPixel(aspect, size.width), aspect);
+      const seconds = Math.max(0.001, (event.timeStamp - drag.at) / 1000);
+      drag.speed = drag.speed * 0.6 + ((next - panGoal.current) / seconds) * 0.4;
+      drag.at = event.timeStamp;
+      panGoal.current = next;
+      useExperienceStore.getState().markPanned();
+      invalidate();
+    };
+    const onEnd = (event: PointerEvent) => {
+      if (!drag || event.pointerId !== drag.id) return;
+      if (moved) {
+        // a finger that stopped before lifting is placing, not flicking
+        const still = event.timeStamp - drag.at > 80;
+        panGoal.current = flickTarget(panGoal.current, still ? 0 : drag.speed, aspect);
+        invalidate();
+      }
+      drag = null;
+    };
+    el.addEventListener('pointerdown', onDown);
+    window.addEventListener('pointermove', onMove);
+    window.addEventListener('pointerup', onEnd);
+    window.addEventListener('pointercancel', onEnd);
+    panGoal.current = clampPan(panGoal.current, aspect);
+    return () => {
+      el.removeEventListener('pointerdown', onDown);
+      window.removeEventListener('pointermove', onMove);
+      window.removeEventListener('pointerup', onEnd);
+      window.removeEventListener('pointercancel', onEnd);
+    };
+  }, [gl, aspect, size.width, invalidate]);
+
   // Decide how to get to the new resting pose whenever anything that defines
   // it changes: the phase, the open panel's origin, or the viewport's aspect.
   useEffect(() => {
@@ -157,6 +232,12 @@ export function CameraRig() {
     if (phase !== 'room_idle' && look.current > 0) {
       applyLook(basePosition.current, baseTarget.current);
       look.current = 0;
+    }
+    if (phase !== 'room_idle' && pan.current !== 0) {
+      basePosition.current.x += pan.current;
+      baseTarget.current.x += pan.current;
+      pan.current = 0;
+      panGoal.current = 0;
     }
     const goal = restingPose({
       phase,
@@ -280,7 +361,7 @@ export function CameraRig() {
       const scale = motionScale.current;
 
       // The head turn: decided by the cursor, eased here.
-      if (!still) {
+      if (!still && !touching.current) {
         const next = nextRoomView(roomView, state.pointer.x, lastPointerX.current);
         if (next !== roomView) useExperienceStore.getState().setRoomView(next);
       }
@@ -291,7 +372,9 @@ export function CameraRig() {
         delta / LOOK_SECONDS,
       );
 
-      const [targetX, targetY] = parallaxTargetAt(state.pointer.x, state.pointer.y);
+      const [targetX, targetY] = touching.current
+        ? [0, 0]
+        : parallaxTargetAt(state.pointer.x, state.pointer.y);
       parallax.current.x = MathUtils.damp(
         parallax.current.x,
         targetX,
@@ -308,8 +391,15 @@ export function CameraRig() {
       const px = parallax.current.x * scale;
       const py = parallax.current.y * scale;
 
+      // The slide: glued to the finger while it drags, easing out after. The
+      // guide points at the middle of the desk, so it always starts there.
+      if (guideOpen) panGoal.current = 0;
+      pan.current = MathUtils.damp(pan.current, panGoal.current, 14, delta);
+
       lookedPosition.current.copy(basePosition.current);
       lookedTarget.current.copy(baseTarget.current);
+      lookedPosition.current.x += pan.current;
+      lookedTarget.current.x += pan.current;
       applyLook(lookedPosition.current, lookedTarget.current);
 
       camera.position.set(
@@ -341,8 +431,11 @@ export function CameraRig() {
     // Reduced motion: the turn still exists (HUD / arrow keys), as a cut.
     if (phase === 'room_idle') {
       look.current = roomView === 'left' && !panelOpen ? 1 : 0;
+      pan.current = panGoal.current;
       lookedPosition.current.copy(basePosition.current);
       lookedTarget.current.copy(baseTarget.current);
+      lookedPosition.current.x += pan.current;
+      lookedTarget.current.x += pan.current;
       applyLook(lookedPosition.current, lookedTarget.current);
       camera.position.copy(lookedPosition.current);
       camera.lookAt(lookedTarget.current);

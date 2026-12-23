@@ -226,4 +226,20 @@ describe('bootEntries', () => {
     expect(output).toContain('Type /help to see the available commands.');
     expect(entries.filter((entry) => entry.kind === 'line')).toHaveLength(3);
   });
+
+  it('neon steps on, takes a colour, and refuses nonsense', () => {
+    expect(runCommand('neon', { neon: 0 }).effects).toEqual([
+      { type: 'setNeon', index: 1 },
+    ]);
+    expect(runCommand('neon pink').effects).toEqual([{ type: 'setNeon', index: 0 }]);
+    expect(runCommand('neon plaid').effects).toEqual([]);
+  });
+
+  it('party has to be earned, and is not given away by Tab', () => {
+    expect(runCommand('party').effects).toEqual([]);
+    expect(runCommand('party', { foundAll: true }).effects).toContainEqual({
+      type: 'party',
+    });
+    expect(complete('part')).toBeNull();
+  });
 });

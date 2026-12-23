@@ -1,5 +1,4 @@
 @import 'tailwindcss';
-@import 'tw-animate-css';
 
 /* Dark is applied via a `.dark` class on <html>. Night is the default theme. */
 @custom-variant dark (&:is(.dark *));
@@ -140,19 +139,6 @@
       scroll-behavior: auto !important;
     }
   }
-}
-
-/* Screen-reader-only utility for the SEO/accessibility fallback content. */
-.sr-only {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  padding: 0;
-  margin: -1px;
-  overflow: hidden;
-  clip: rect(0, 0, 0, 0);
-  white-space: nowrap;
-  border-width: 0;
 }
 
 /* --------------------------------------------------------------------------

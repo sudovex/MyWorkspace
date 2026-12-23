@@ -3,7 +3,7 @@
 /** A short transient message — what the coffee mug says when clicked. */
 import { useEffect } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
-import { Coffee } from 'lucide-react';
+import { Coffee, Sparkles } from 'lucide-react';
 import { useExperienceStore } from '@/stores/experienceStore';
 
 const VISIBLE_MS = 4600;
@@ -34,7 +34,11 @@ export function Toast() {
             transition={{ type: 'spring', stiffness: 320, damping: 26 }}
             className="flex max-w-md items-start gap-3 rounded-2xl border border-white/12 bg-[#0b0d18]/94 px-4 py-3 shadow-2xl shadow-black/50"
           >
-            <Coffee className="text-warm mt-0.5 size-4 shrink-0" />
+            {toast.icon === 'mug' ? (
+              <Coffee className="text-warm mt-0.5 size-4 shrink-0" />
+            ) : (
+              <Sparkles className="text-warm mt-0.5 size-4 shrink-0" />
+            )}
             <p className="text-sm leading-snug text-white/90">{toast.text}</p>
           </motion.div>
         )}

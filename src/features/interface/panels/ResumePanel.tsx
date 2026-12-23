@@ -37,6 +37,7 @@ import {
 } from '@/content';
 import { useExperienceStore } from '@/stores/experienceStore';
 import { type ResumeSectionId } from '@/types/experience';
+import { asset } from '@/lib/asset';
 import { cn } from '@/lib/utils';
 import { PanelShell } from './PanelShell';
 
@@ -369,6 +370,13 @@ export function ResumePanel() {
               Contact
             </button>
           </div>
+
+          <a
+            href={asset('/resume/')}
+            className="text-muted-foreground hover:text-foreground relative mt-3 hidden items-center gap-1 text-xs underline decoration-white/20 underline-offset-4 transition-colors lg:inline-flex"
+          >
+            Read it as a plain, printable page
+          </a>
 
           {/* section index */}
           <nav aria-label="Résumé sections" className="relative mt-5 lg:mt-8">

@@ -32,6 +32,7 @@ import { useExperienceStore } from '@/stores/experienceStore';
 import { useHotspot } from '../../interaction/useHotspot';
 import { HitArea } from '../HitArea';
 import { PLACEMENT, SCREEN } from '../layout';
+import { neonColour } from '@/config/neon';
 import { useCanvasFonts } from '../useCanvasFonts';
 import { usePainted } from '../usePainted';
 import { Glow } from '../Glow';
@@ -47,6 +48,8 @@ export function Monitor() {
   const fonts = useCanvasFonts();
   const { hoveredRef, handlers } = useHotspot('monitor');
   const phase = useExperienceStore((s) => s.phase);
+  const neon = useExperienceStore((s) => s.neon);
+  const colour = neonColour(neon);
 
   const screenMaterial = useRef<MeshBasicMaterial>(null);
   const glowMaterial = useRef<MeshBasicMaterial>(null);
@@ -69,8 +72,8 @@ export function Monitor() {
   useEffect(() => () => texture.dispose(), [texture]);
 
   const glowTexture = usePainted(
-    () => createGlowTexture('rgba(120,120,255,0.9)', 'rgba(120,120,255,0)'),
-    [],
+    () => createGlowTexture(`rgba(${colour.halo},0.9)`, `rgba(${colour.halo},0)`),
+    [neon],
   );
   const stickyTexture = usePainted(() => createStickyTexture(fonts), [fonts.epoch]);
 
@@ -139,7 +142,7 @@ export function Monitor() {
       <pointLight
         ref={biasLight}
         position={[0, SCREEN_Y, -0.16]}
-        color="#6f66ff"
+        color={colour.bias}
         intensity={1.5}
         distance={1.7}
         decay={2}
@@ -165,12 +168,12 @@ export function Monitor() {
       {/* an LED strip along the desk's back edge, grazing up the wall */}
       <mesh position={[0, 0.006, -0.215]}>
         <boxGeometry args={[1.5, 0.006, 0.008]} />
-        <meshBasicMaterial color={[1.3, 0.9, 3.0]} toneMapped={false} />
+        <meshBasicMaterial color={[...colour.strip]} toneMapped={false} />
       </mesh>
       <Glow
         position={[0, 0.2, -0.312]}
         size={[2.5, 0.62]}
-        color={[0.42, 0.3, 1.0]}
+        color={neon === 0 ? [0.42, 0.3, 1.0] : colour.wash}
         opacity={0.34}
       />
 

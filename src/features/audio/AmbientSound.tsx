@@ -16,7 +16,7 @@ import { useEffect } from 'react';
 import { AUDIO } from '@/config/audio';
 import { profile } from '@/content';
 import { isSoundAudible, useExperienceStore } from '@/stores/experienceStore';
-import { AmbienceEngine, renderAmbience } from './ambience';
+import { AmbienceEngine, playThunder, renderAmbience } from './ambience';
 
 /** Keys that browsers do not count as "the visitor interacted". */
 const PASSIVE_KEYS = new Set(['Escape', 'Shift', 'Control', 'Alt', 'Meta', 'Tab']);
@@ -59,6 +59,7 @@ export function AmbientSound() {
     };
 
     const unsubscribe = store.subscribe((state, previous) => {
+      if (state.strikes !== previous.strikes) engine.thunder(state.strikes);
       if (state.soundOn !== previous.soundOn) writePreference(state.soundOn);
       if (
         state.soundOn !== previous.soundOn ||
@@ -88,6 +89,7 @@ export function AmbientSound() {
     if (process.env.NODE_ENV !== 'production') {
       (window as unknown as { __ambience?: unknown }).__ambience = {
         render: renderAmbience,
+        playThunder,
       };
     }
 

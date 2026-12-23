@@ -12,6 +12,9 @@ import {
  * technology. WebGL is invisible to crawlers and screen readers, so the
  * portfolio's substance — the same typed content the résumé panel and the
  * terminal render — is mirrored here as plain semantic HTML.
+ *
+ * Its links are out of the Tab order: focus landing on something invisible is
+ * worse than none. Keyboard users have the skip link and `RoomNav`.
  */
 export function SeoFallback() {
   return (
@@ -43,6 +46,11 @@ export function SeoFallback() {
         {projects.map((project) => (
           <li key={project.id}>
             {project.name} — {project.description} ({project.stack.join(', ')})
+            {project.links.map((link) => (
+              <a key={link.url} href={link.url} tabIndex={-1}>
+                {project.name}: {link.label}
+              </a>
+            ))}
           </li>
         ))}
       </ul>
@@ -77,22 +85,34 @@ export function SeoFallback() {
       <nav aria-label="Primary">
         <ul>
           <li>
-            <a href={profile.links.github.url}>GitHub</a>
+            <a tabIndex={-1} href={profile.links.github.url}>
+              GitHub
+            </a>
           </li>
           <li>
-            <a href={profile.links.linkedin.url}>LinkedIn</a>
+            <a tabIndex={-1} href={profile.links.linkedin.url}>
+              LinkedIn
+            </a>
           </li>
           <li>
-            <a href={profile.links.instagram.url}>Instagram</a>
+            <a tabIndex={-1} href={profile.links.instagram.url}>
+              Instagram
+            </a>
           </li>
           <li>
-            <a href={profile.links.whatsapp.url}>WhatsApp</a>
+            <a tabIndex={-1} href={profile.links.whatsapp.url}>
+              WhatsApp
+            </a>
           </li>
           <li>
-            <a href={profile.links.email.url}>Email</a>
+            <a tabIndex={-1} href={profile.links.email.url}>
+              Email
+            </a>
           </li>
           <li>
-            <a href={profile.resumeUrl}>Résumé (PDF)</a>
+            <a tabIndex={-1} href={profile.resumeUrl}>
+              Résumé (PDF)
+            </a>
           </li>
         </ul>
       </nav>

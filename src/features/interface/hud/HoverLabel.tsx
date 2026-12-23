@@ -12,7 +12,8 @@ import { useExperienceStore } from '@/stores/experienceStore';
 const OFFSET = { x: 18, y: 20 } as const;
 
 export function HoverLabel() {
-  const hovered = useExperienceStore((s) => s.hovered);
+  // keyboard focus has its own label (`RoomNav`)
+  const hovered = useExperienceStore((s) => (s.hovered?.viaKeyboard ? null : s.hovered));
   const anchorRef = useRef<HTMLDivElement>(null);
   const pointer = useRef({ x: -9999, y: -9999 });
 

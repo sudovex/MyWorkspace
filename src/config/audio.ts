@@ -12,6 +12,8 @@ export const AUDIO = {
   firstFadeIn: 3.5,
   fadeIn: 0.9,
   fadeOut: 0.45,
+  /** Seconds between a flash of lightning and its thunder. */
+  thunderDelay: 1.6,
   /** Where the mute preference is remembered between visits. */
   storageKey: 'workspace-os:sound',
 } as const;

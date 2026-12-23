@@ -41,7 +41,7 @@ function tierOverride(): DeviceTier | null {
   return value === 'high' || value === 'medium' || value === 'low' ? value : null;
 }
 
-function detectTier(): DeviceTier {
+export function detectTier(): DeviceTier {
   const override = tierOverride();
   if (override) return override;
 
@@ -57,7 +57,12 @@ function detectTier(): DeviceTier {
   const memory = (navigator as Navigator & { deviceMemory?: number }).deviceMemory ?? 8;
   const coarsePointer = window.matchMedia('(pointer: coarse)').matches;
 
-  if (cores <= 4 || memory <= 4) return coarsePointer ? 'low' : 'medium';
+  // Phones. The core count says nothing here: Safari reports 4 on every iPhone
+  // whatever the hardware (WebKit clamps it for privacy), so judge by memory
+  // where it is known. A phone that turns out too slow sheds shadows and
+  // effects at run time (`Scene`), so guessing a little high is safe.
+  if (coarsePointer) return cores <= 2 || memory <= 2 ? 'low' : 'medium';
+  if (cores <= 4 || memory <= 4) return 'medium';
   if (cores <= 6 || memory <= 6) return 'medium';
   return 'high';
 }

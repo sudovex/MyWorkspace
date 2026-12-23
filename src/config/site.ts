@@ -9,7 +9,7 @@
 export const siteConfig = {
   /** Product / OS name. */
   osName: 'WorkspaceOS',
-  osVersion: '1.0.0',
+  osVersion: '1.1.0',
 
   /** The logged-in developer profile shown after boot. */
   developer: {
@@ -17,16 +17,21 @@ export const siteConfig = {
     role: 'Software Engineer',
   },
 
+  /** Search results and link previews. Under ~160 characters. */
   description:
-    'WorkspaceOS — the interactive workspace of Shubham Mali, a software ' +
-    'engineer who builds reliable backends, thoughtful frontends, and systems ' +
-    'that scale. Boot the machine, explore the room, then step inside.',
-  url: process.env.NEXT_PUBLIC_SITE_URL ?? 'https://shubhammali.in',
-  links: {
-    github: 'https://github.com/sudovex',
-    linkedin: 'https://www.linkedin.com/in/shubhammalidev/',
-    email: 'mailto:dev.shubham.mali@gmail.com',
-  },
+    'Software engineer in Pune — backend, identity and SSO. Step into my desk: ' +
+    'a 3D room where the monitor is a real terminal and everything is clickable.',
+
+  /**
+   * Where the site lives, base path included, no trailing slash. The deploy
+   * workflow sets it from GitHub Pages' own settings.
+   */
+  url: (
+    process.env.NEXT_PUBLIC_SITE_URL ?? 'https://sudovex.github.io/MyWorkspace'
+  ).replace(/\/+$/, ''),
 } as const;
 
-export type SiteConfig = typeof siteConfig;
+/** Absolute address of a path on this site — for previews and search engines. */
+export function absoluteUrl(path = '/'): string {
+  return `${siteConfig.url}${path.startsWith('/') ? path : `/${path}`}`;
+}

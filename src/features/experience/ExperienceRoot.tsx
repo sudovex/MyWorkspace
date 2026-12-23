@@ -29,10 +29,14 @@ import { StaticFallback } from '@/features/scene/StaticFallback';
 import { DebugPanel } from '@/features/scene/DebugPanel';
 import { BootOverlay } from '@/features/scene/boot/BootOverlay';
 import { InterfaceRoot } from '@/features/interface/InterfaceRoot';
-import { MonitorOS } from '@/features/os/MonitorOS';
+import { RoomNav } from '@/features/scene/interaction/RoomNav';
 import { AmbientSound } from '@/features/audio/AmbientSound';
 
 const Scene = dynamic(() => import('@/features/scene/Scene'), { ssr: false });
+const MonitorOS = dynamic(
+  () => import('@/features/os/MonitorOS').then((m) => m.MonitorOS),
+  { ssr: false },
+);
 
 /** `?debug` shows the FSM walker in development. */
 function debugRequested(): boolean {
@@ -71,6 +75,7 @@ export function ExperienceRoot() {
     <>
       {capable ? <Scene tier={tier} /> : <StaticFallback />}
       {capable && <BootOverlay />}
+      {capable && <RoomNav />}
       <InterfaceRoot hasRoom={capable} />
       <MonitorOS hasRoom={capable} />
       <AmbientSound />

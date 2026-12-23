@@ -174,22 +174,30 @@ export function createRoadPosterTexture(): CanvasTexture {
   });
 }
 
+/** The sign's canvas. The lettering is ~1062 px wide at this size. */
+export const NEON_TEXTURE = { width: 1280, height: 320 } as const;
+
 /** `> hello, world_` in a neon tube — transparent background, glow baked in. */
-export function createNeonTexture(fonts: Fonts): CanvasTexture {
-  return canvasTexture(1024, 256, (ctx, w, h) => {
+export function createNeonTexture(
+  fonts: Fonts,
+  glow: string,
+  core: string,
+): CanvasTexture {
+  // wide enough for the halo to fade out before the edge
+  return canvasTexture(NEON_TEXTURE.width, NEON_TEXTURE.height, (ctx, w, h) => {
     ctx.clearRect(0, 0, w, h);
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.font = `600 118px ${fonts.mono}`;
     const text = '> hello, world_';
-    ctx.shadowColor = 'rgba(255,90,170,0.95)';
+    ctx.shadowColor = `rgba(${glow},0.95)`;
     for (const blur of [46, 24, 10]) {
       ctx.shadowBlur = blur;
-      ctx.fillStyle = 'rgba(255,120,190,0.9)';
+      ctx.fillStyle = `rgba(${glow},0.9)`;
       ctx.fillText(text, w / 2, h / 2 + 4);
     }
     ctx.shadowBlur = 0;
-    ctx.fillStyle = '#fff2f8';
+    ctx.fillStyle = core;
     ctx.fillText(text, w / 2, h / 2 + 4);
   });
 }

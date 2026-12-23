@@ -138,6 +138,8 @@ export default function Scene({ tier }: { tier: DeviceTier }) {
   return (
     <Canvas
       frameloop="demand"
+      // sideways drags slide the camera (`CameraRig`), not the page
+      style={{ touchAction: 'none' }}
       shadows={cfg.shadowMapSize > 0 ? 'soft' : false}
       dpr={dpr}
       gl={{

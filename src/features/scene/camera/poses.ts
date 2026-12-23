@@ -92,9 +92,20 @@ const DESK_MIN_ASPECT = 1.45;
 /** Never back off further than this multiple of the composed distance. */
 const DESK_MAX_PULLBACK = 2.6;
 
+/**
+ * On an upright phone, fitting the whole desk would make it a postcard. The
+ * camera comes back in until the monitor fills the width, and the rest of the
+ * desk is a swipe away (`pan.ts`).
+ */
+const PORTRAIT_ASPECT = 0.6;
+const PORTRAIT_PULLBACK = 1.2;
+
 /** The desk pose, pulled back along its own view axis on narrow viewports. */
 export function deskPoseFor(aspect: number): CameraPose {
-  return pulledBack(CAMERA_POSES.desk, aspect);
+  if (aspect >= 1) return pulledBack(CAMERA_POSES.desk, aspect);
+  const k = Math.min(1, (1 - Math.max(aspect, 0)) / (1 - PORTRAIT_ASPECT));
+  const scale = DESK_MIN_ASPECT + (PORTRAIT_PULLBACK - DESK_MIN_ASPECT) * k;
+  return scaled(CAMERA_POSES.desk, scale);
 }
 
 /**
@@ -123,7 +134,7 @@ export function leftPoseFor(aspect: number): CameraPose {
 }
 
 function pulledBack(
-  { position, target }: CameraPose,
+  pose: CameraPose,
   aspect: number,
   maxPullback: number = DESK_MAX_PULLBACK,
 ): CameraPose {
@@ -131,6 +142,11 @@ function pulledBack(
     maxPullback,
     Math.max(1, DESK_MIN_ASPECT / Math.max(aspect, 0.01)),
   );
+  return scaled(pose, scale);
+}
+
+/** Moves the camera to `scale` times its distance from what it looks at. */
+function scaled({ position, target }: CameraPose, scale: number): CameraPose {
   if (scale === 1) return { position, target };
   return {
     position: [

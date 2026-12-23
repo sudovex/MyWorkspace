@@ -48,7 +48,7 @@ export const RESUME_SECTIONS = [
 export type ResumeSectionId = (typeof RESUME_SECTIONS)[number];
 
 /** Screens inside the phone — an object can open the phone on one of them. */
-export const PHONE_VIEWS = ['home', 'spotify'] as const;
+export const PHONE_VIEWS = ['home', 'spotify', 'message'] as const;
 export type PhoneView = (typeof PHONE_VIEWS)[number];
 
 /**
@@ -76,6 +76,8 @@ export const HOTSPOT_IDS = [
   'headphones',
   'soundbar',
   'shaker',
+  'neon',
+  'window',
 ] as const;
 export type HotspotId = (typeof HOTSPOT_IDS)[number];
 
@@ -84,6 +86,8 @@ export interface HoverInfo {
   id: HotspotId;
   label: string;
   hint: string;
+  /** Reached with the keyboard: there is no cursor for a label to ride on. */
+  viaKeyboard?: boolean;
 }
 
 /** A point on the page, in CSS pixels (viewport space). */

@@ -109,7 +109,8 @@ export const projects: readonly ProjectEntry[] = [
       'A hosted web messenger used by 50+ registered users, built responsive ' +
       'from the start so it works the same on any device.',
     stack: ['PHP', 'JavaScript', 'HTML', 'CSS'],
-    links: [{ label: 'Live', url: 'https://lets-chat-webmessenger.000webhostapp.com/' }],
+    // No live link: its free host (000webhost) shut down in October 2024.
+    links: [],
   },
 ];
 

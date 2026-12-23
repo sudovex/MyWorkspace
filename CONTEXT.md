@@ -5,7 +5,10 @@
 > will know what the project is, what exists, what was decided, what is pending,
 > and what to do next. Keep it updated at the end of every working session.
 >
-> **Last updated:** Nov 2026 — the "build-out" session, then a **performance +
+> **Last updated:** Dec 2026 — the big polish pass: read the top entry of
+> `CHANGELOG.md` first, it supersedes older notes here (phones, addresses,
+> `/resume/`, neon, lightning, `RoomNav`; Supabase / React Query / GSAP / zod
+> and the os/window stores are **gone**). Before that, Nov 2026 — the "build-out" session, then a **performance +
 > polish pass** after the owner ran it on his MacBook Air and asked for it to
 > be smoother (see §4 "Rendering" and §8.1), and a terminal change (the
 > numbered menu is gone; the session opens on "Type /help").
@@ -14,7 +17,7 @@
 > terminal, animated résumé, gallery and contact all shipped. **Everything
 > below was verified in a real browser** (headless Chromium, software GL) —
 > the first session where that was possible.
-> **Status:** typecheck / lint / 105 unit tests / production build all green.
+> **Status:** typecheck / lint / unit tests / production build all green.
 > **Read `DESIGN_PHILOSOPHY.md` first** — especially §9 (Amendments), which
 > records where this session deliberately departed from the older doctrine.
 > The previous, much longer M2-era version of this file is preserved at
@@ -50,6 +53,8 @@ room at night and use what's on the desk.
 | Soundbar          | (under the monitor) mutes / unmutes the room's sound          |
 | Shaker bottle     | (right of the calendar) gallery, **Gym** album                |
 | Coffee mug        | a one-line fact (toast)                                      |
+| Neon sign         | steps through five colours; the room's light follows         |
+| Window            | a strike of lightning, thunder 1.6 s later                   |
 
 The same destinations are on the **dock** and on **keys** (`T` `R` `G` `C`,
 `L` for the lamp, `M` for sound, `?` for the guide, `←` / `→` to look at the
@@ -192,10 +197,11 @@ Full doctrine lives in `DESIGN_PHILOSOPHY.md`. The ones that bite most often:
    constants live in `config/` (e.g. `screenTheme.ts`).
 2. **Every animation needs a reason** — written in the header comment of the
    file that owns it.
-3. **Restraint.** No lightning, camera shake, chromatic aberration, lens flare
+3. **Restraint.** No camera shake, chromatic aberration, lens flare
    or heavy grain. Bloom is allowed only on things that emit light.
-4. **Content is local and typed** (`src/content/`). Supabase is for
-   submissions only.
+   (Lightning was on this list until Dec 2026. It is allowed now, on terms:
+   ≥38 s apart, two soft swells, none under reduced motion — `weather.ts`.)
+4. **Content is local and typed** (`src/content/`). There is no database.
 5. **The experience must work silent, without a pointer, without WebGL, and
    with reduced motion.** Each of those has a real path (§4). Sound is on by
    default now (owner's request) but nothing depends on it: mute is one click,
@@ -207,8 +213,8 @@ Full doctrine lives in `DESIGN_PHILOSOPHY.md`. The ones that bite most often:
 
 Next.js 15 (App Router) · React 19 · TypeScript (strict, `noUncheckedIndexedAccess`)
 · Tailwind CSS v4 · React Three Fiber v9 · three 0.172 · drei ·
-`@react-three/postprocessing` · Framer Motion · Zustand · lucide-react · Zod ·
-Vitest. (GSAP, React Query, Supabase, Resend are installed but unused so far.)
+`@react-three/postprocessing` · Framer Motion · Zustand · lucide-react ·
+Vitest.
 
 Node >= 20.11 (`.nvmrc`). npm, lockfile committed.
 
@@ -288,7 +294,7 @@ src/
 │       └── snake/                    snake.ts (pure rules) + tests · SnakeGame.tsx
 ├── hooks/                useDeviceTier, usePrefersReducedMotion
 ├── lib/                  prng.ts (seeded PRNG: textures + audio) · spotify.ts · utils.ts
-├── stores/               experienceStore (the FSM) · terminalStore · osStore · windowStore
+├── stores/               experienceStore (the FSM) · terminalStore
 └── types/                experience.ts (phases, panels, hotspots), os.ts, window.ts
 ```
 
@@ -476,7 +482,7 @@ projects, certifications, skills, links.
 - [x] **M3 — Room interactivity.** Eight hotspots, beacons, hover label, dock, keys.
 - [x] **M4 — The transition.** Monitor → DOM terminal over the glass; canvas idle.
 - [ ] **M5 — OS core** (desktop, window manager). Not started — the terminal
-      _is_ the OS. `windowStore` / `osStore` remain unused skeletons.
+      _is_ the OS.
 - [~] **M6 — Terminal + backend.** Terminal shipped (`/help`-driven). `sudo hire shubham` opens
   the contact panel; no Supabase / Resend submission flow yet.
 - [~] **M7 — Content apps.** Résumé, gallery, contact shipped as panels.
@@ -502,15 +508,12 @@ projects, certifications, skills, links.
    point light → shadow map size (2048 on high) → DPR cap.
 3. **`room_idle` renders continuously** (breathing, parallax, steam, rain,
    beacons, the monitor's typed text) except behind a panel. Deliberate.
-4. **Hotspots are pointer-only.** Keyboard users get the dock and its keys;
-   there is no focus ring walking the 3D objects.
-5. **No `public/` assets:** favicon, OG image, gallery photos, résumé PDF.
+4. The résumé PDF is served by `shubhammali.in`, not by this site.
+5. Phone gallery thumbnails are generated: a photo added without running
+   `npm run dev` / `build` (or `npm run photos`) has no web copy yet.
 6. **Chair is out of frame at the desk pose on wide screens** (it shows in the
    wide shot and on narrow viewports). Intentional, but worth a look.
-7. **Theme is still inert:** `osStore` has `day`/`night`; only night exists.
-   The lamp toggle is the only lighting control.
-8. `windowStore` quirks from M0 (minimize doesn't promote focus; restore
-   strands geometry) are untouched — nothing uses the store yet.
+7. The room is always night. The lamp and the neon are its lighting controls.
 9. Vitest is `environment: 'node'`, `.test.ts` only — components have no tests.
    Pure logic does: FSM, poses, intro timeline, boot timelines, terminal
    interpreter, the music score, the look-left rule, the guide's arrows, the
@@ -524,9 +527,9 @@ projects, certifications, skills, links.
     a recorded loop instead is a small change inside `AmbienceEngine`.
 13. The soundbar's lights are a fixed slow wave, not a real level meter — the
     scene may not import the audio feature (golden rule).
-10. `package.json` `name` is still `shubham-os`.
-11. Unused dependencies (gsap, react-query, supabase, resend) inflate install
-    time, not the bundle.
+14. `npm audit` still lists advisories in build-time tools (Next's bundled
+    PostCSS, Vitest's tinypool). Nothing of theirs ships; clearing them means
+    major upgrades (Next 16, Vitest 5).
 
 ---
 
@@ -535,20 +538,6 @@ projects, certifications, skills, links.
 1. Run it on a real GPU, tune light / bloom levels by eye, record the intro.
 2. Replace placeholder content (§6): a metric or two in the experience, real
    photos.
-3. Add `public/` assets: favicon, OG image (a screenshot of the desk), PDF.
-4. M6: a real `sudo hire shubham` / contact submission (Supabase + Resend).
-5. Optional delight: a day/night switch on the window, a second terminal
-   theme, production GLTF models via `AssetSlot`, a volume slider, a distant
-   thunder roll now and then.
-
----
-
-## 10. How to resume a session
-
-1. Read `DESIGN_PHILOSOPHY.md` (§9 first), then this file.
-2. `npm install && npm run dev`; open `http://localhost:3000` (add `?debug`
-   for the FSM walker).
-3. Positions live in `room/layout.ts`; camera poses in `camera/poses.ts`;
-   hotspot labels/actions in `interaction/hotspots.ts`; words in `src/content/`.
-4. Keep the gates green: `npm run typecheck && npm run lint && npm test && npm run build`.
-5. **At the end of the session, update this file.**
+3. Copy the résumé PDF into `public/` so the site does not depend on another.
+4. Optional delight: a day/night switch on the window, a second terminal theme,
+   production GLTF models via `AssetSlot`, a volume slider.

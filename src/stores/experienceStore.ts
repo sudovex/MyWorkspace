@@ -14,8 +14,10 @@
  * whether the lamp is on, and whether the room's sound is.
  */
 import { create } from 'zustand';
+import { NEON_COLOURS } from '@/config/neon';
 import {
   EXPERIENCE_PHASES,
+  HOTSPOT_IDS,
   type ExperiencePhase,
   type GalleryAlbum,
   type GuidePoints,
@@ -83,6 +85,8 @@ export function canOpenPanel(phase: ExperiencePhase): boolean {
   return phase === 'room_idle' || phase === 'os_active';
 }
 
+export type ToastIcon = 'mug' | 'spark';
+
 interface ExperienceState {
   phase: ExperiencePhase;
   /** 0..1 progress of the current phase's primary animation. */
@@ -133,8 +137,18 @@ interface ExperienceState {
    * only when `soundOn && soundUnlocked` (see `isSoundAudible`).
    */
   soundUnlocked: boolean;
+  /** Which of `NEON_COLOURS` the sign — and the light with it — burns in. */
+  neon: number;
+  /** Counts lightning strikes; the thunder follows each one. */
+  strikes: number;
+  /** Objects this visitor has clicked, across visits. */
+  found: readonly HotspotId[];
+  /** `party` was typed: the neon runs through its colours for a while. */
+  party: boolean;
+  /** True once the visitor has swiped along the desk — retires the hint. */
+  hasPanned: boolean;
   /** A short transient message (mug facts and the like). */
-  toast: { id: number; text: string } | null;
+  toast: { id: number; text: string; icon: ToastIcon } | null;
   /**
    * True once the WebGL scene has compiled its shaders and drawn its first
    * frames. The intro waits for this before lifting the cover, so the camera
@@ -154,6 +168,8 @@ interface ExperienceActions {
   enterMonitor: () => boolean;
   /** `os_active` / `zooming` → `room_idle`. */
   exitMonitor: () => boolean;
+  /** The gallery's album or the phone's screen changed from inside the panel. */
+  setPanelPlace: (place: { view?: PhoneView; album?: GalleryAlbum }) => void;
   openPanel: (
     panel: PanelId,
     options?: {
@@ -172,6 +188,14 @@ interface ExperienceActions {
   setGuidePoints: (points: GuidePoints | null) => void;
   /** Turn to the left wall / back to the desk. Only at the desk, panels shut. */
   setRoomView: (view: RoomView) => boolean;
+  markPanned: () => void;
+  setNeon: (index: number) => void;
+  cycleNeon: () => void;
+  strike: () => void;
+  /** Record that an object was used. Returns `true` the first time. */
+  markFound: (id: HotspotId) => boolean;
+  setFound: (ids: readonly HotspotId[]) => void;
+  setParty: (on: boolean) => void;
   toggleLamp: () => void;
   /**
    * Flip the sound. Before the browser has unlocked audio the sound is not
@@ -182,7 +206,7 @@ interface ExperienceActions {
   setSoundOn: (on: boolean) => void;
   /** The first interaction happened — audio may start. */
   unlockSound: () => void;
-  showToast: (text: string) => void;
+  showToast: (text: string, icon?: ToastIcon) => void;
   clearToast: () => void;
   setSceneReady: (ready: boolean) => void;
   reset: () => void;
@@ -206,6 +230,11 @@ const INITIAL_STATE: ExperienceState = {
   lampOn: true,
   soundOn: true,
   soundUnlocked: false,
+  neon: 0,
+  strikes: 0,
+  found: [],
+  party: false,
+  hasPanned: false,
   toast: null,
   sceneReady: false,
 };
@@ -285,6 +314,12 @@ export const useExperienceStore = create<ExperienceState & ExperienceActions>(
       return true;
     },
 
+    setPanelPlace: ({ view, album }) => {
+      if (get().activePanel === null) return;
+      if (view !== undefined) set({ panelView: view });
+      if (album !== undefined) set({ panelAlbum: album });
+    },
+
     closePanel: () =>
       set({
         activePanel: null,
@@ -327,6 +362,27 @@ export const useExperienceStore = create<ExperienceState & ExperienceActions>(
       return true;
     },
 
+    markPanned: () => {
+      if (!get().hasPanned) set({ hasPanned: true });
+    },
+
+    setNeon: (index) => set({ neon: NEON_COLOURS[index] ? index : 0 }),
+
+    cycleNeon: () => set((state) => ({ neon: (state.neon + 1) % NEON_COLOURS.length })),
+
+    strike: () => set((state) => ({ strikes: state.strikes + 1 })),
+
+    markFound: (id) => {
+      const { found } = get();
+      if (found.includes(id)) return false;
+      set({ found: [...found, id] });
+      return true;
+    },
+
+    setFound: (ids) => set({ found: HOTSPOT_IDS.filter((id) => ids.includes(id)) }),
+
+    setParty: (party) => set({ party }),
+
     toggleLamp: () => set((state) => ({ lampOn: !state.lampOn })),
 
     toggleSound: () =>
@@ -342,9 +398,9 @@ export const useExperienceStore = create<ExperienceState & ExperienceActions>(
       if (!get().soundUnlocked) set({ soundUnlocked: true });
     },
 
-    showToast: (text) => {
+    showToast: (text, icon = 'spark') => {
       toastCounter += 1;
-      set({ toast: { id: toastCounter, text } });
+      set({ toast: { id: toastCounter, text, icon } });
     },
 
     clearToast: () => set({ toast: null }),

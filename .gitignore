@@ -32,3 +32,12 @@ yarn-error.log*
 .vscode/*
 !.vscode/extensions.json
 .idea
+
+# generated from public/gallery by scripts/photos.mjs (runs before dev and build)
+/public/gallery/web/
+
+# personal notes and local settings: kept on this computer, not in git
+/chatContext.txt
+/claudeContext.txt
+/Claude outputs/
+/.claude/settings.local.json

@@ -8,7 +8,8 @@
  * DOM runtimes directly (the golden rule of isolation).
  */
 import { useExperienceStore } from '@/stores/experienceStore';
-import { type HotspotId } from '@/types/experience';
+import { HOTSPOT_IDS, type HotspotId } from '@/types/experience';
+import { neonColour } from '@/config/neon';
 import { mugFacts } from '@/content/facts';
 import { PLACEMENT, SCREEN, type Vec3 } from '../room/layout';
 
@@ -86,11 +87,21 @@ export const HOTSPOTS: Readonly<Record<HotspotId, HotspotSpec>> = {
     hint: 'Click to mute / unmute the room',
     beacon: [PLACEMENT.soundbar[0], 0.1, PLACEMENT.soundbar[2]],
   },
+  neon: {
+    label: 'Neon sign',
+    hint: 'Change the colour of the room',
+    beacon: [PLACEMENT.neon[0], PLACEMENT.neon[1] - 0.12, PLACEMENT.neon[2] + 0.03],
+  },
+  window: {
+    label: 'Window',
+    hint: 'Watch for lightning',
+    beacon: [PLACEMENT.window[0], PLACEMENT.window[1] - 0.45, PLACEMENT.window[2] + 0.06],
+  },
 };
 
 /**
- * Hotspots that show a beacon. The mug stays an undiscovered extra, and the
- * soundbar announces itself with its own lights.
+ * Hotspots that show a beacon. The mug and the window stay undiscovered
+ * extras; the soundbar and the neon announce themselves with their own light.
  */
 export const BEACON_HOTSPOTS: readonly HotspotId[] = [
   'monitor',
@@ -124,8 +135,21 @@ export function guideTarget(id: HotspotId): Vec3 {
 
 let factIndex = 0;
 
+/** Everything in the room has been tried: say so, and hand over the key. */
+function celebrate(): void {
+  // after whatever the last object did has had its moment
+  window.setTimeout(() => {
+    useExperienceStore
+      .getState()
+      .showToast(
+        `You found all ${HOTSPOT_IDS.length}. The terminal now knows one more word: party`,
+      );
+  }, 1600);
+}
+
 export function activateHotspot(id: HotspotId): void {
   const store = useExperienceStore.getState();
+  if (store.markFound(id) && store.found.length + 1 === HOTSPOT_IDS.length) celebrate();
   switch (id) {
     case 'monitor':
       store.enterMonitor();
@@ -160,10 +184,19 @@ export function activateHotspot(id: HotspotId): void {
     case 'soundbar':
       store.toggleSound();
       return;
+    case 'neon':
+      store.cycleNeon();
+      store.showToast(
+        `Neon: ${neonColour(useExperienceStore.getState().neon).label.toLowerCase()}`,
+      );
+      return;
+    case 'window':
+      store.strike();
+      return;
     case 'mug': {
       const fact = mugFacts[factIndex % mugFacts.length];
       factIndex += 1;
-      if (fact) store.showToast(fact);
+      if (fact) store.showToast(fact, 'mug');
       return;
     }
   }

@@ -335,6 +335,41 @@ export function buildAmbience(
   return { master, duck, scheduleUntil };
 }
 
+/**
+ * Distant thunder: dark noise that arrives with a soft crack, then rolls — a
+ * handful of overlapping swells, each lower and longer than the last.
+ */
+export function playThunder(
+  ctx: BaseAudioContext,
+  destination: AudioNode,
+  at: number,
+  seed: number,
+): void {
+  const random = mulberry32(seed);
+  const seconds = 7;
+  const source = ctx.createBufferSource();
+  source.buffer = noiseBuffer(ctx, seconds, 300 + seed);
+  const tone = filterNode(ctx, 'lowpass', 420, 0.4);
+  tone.frequency.setValueAtTime(420, at);
+  tone.frequency.exponentialRampToValueAtTime(85, at + 2.4);
+  const envelope = gainNode(ctx, 0);
+  envelope.gain.setValueAtTime(0, at);
+  envelope.gain.linearRampToValueAtTime(0.34, at + 0.12);
+  let time = at + 0.12;
+  for (let roll = 0; roll < 5; roll += 1) {
+    const level = 0.3 * (1 - roll / 6) * (0.6 + 0.4 * random());
+    time += 0.35 + random() * 0.35;
+    envelope.gain.linearRampToValueAtTime(level * 0.45, time);
+    time += 0.25 + random() * 0.3;
+    envelope.gain.linearRampToValueAtTime(level, time);
+  }
+  envelope.gain.linearRampToValueAtTime(0, at + seconds - 0.1);
+  // the low-pass leaves very little of the noise; bring it up to the rain
+  source.connect(tone).connect(envelope).connect(gainNode(ctx, 6)).connect(destination);
+  source.start(at);
+  source.stop(at + seconds);
+}
+
 /* ----------------------------- offline rendering -------------------------- */
 
 /**
@@ -398,6 +433,17 @@ export class AmbienceEngine {
     if (this.disposed || this.unsupported) return;
     if (on) this.play();
     else this.pause();
+  }
+
+  /** Thunder, a moment after the light. Nothing if the room is silent. */
+  thunder(seed: number): void {
+    if (!this.playing || !this.ctx || !this.graph) return;
+    playThunder(
+      this.ctx,
+      this.graph.master,
+      this.ctx.currentTime + AUDIO.thunderDelay,
+      seed,
+    );
   }
 
   /** Lower the whole mix (0..1) without muting it. */

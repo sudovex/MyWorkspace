@@ -12,30 +12,48 @@
  */
 import { useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
-import { AdditiveBlending, type MeshBasicMaterial } from 'three';
+import { AdditiveBlending, MathUtils, type MeshBasicMaterial } from 'three';
 import { useExperienceStore } from '@/stores/experienceStore';
 import { LEFT_WALL_X, PLACEMENT } from '../layout';
+import { neonColour } from '@/config/neon';
+import { useHotspot } from '../../interaction/useHotspot';
+import { HitArea } from '../HitArea';
 import { useCanvasFonts } from '../useCanvasFonts';
 import { usePainted } from '../usePainted';
 import { Glow } from '../Glow';
 import {
+  NEON_TEXTURE,
   createNeonTexture,
   createRoadPosterTexture,
   createTypePosterTexture,
 } from '../textures/props';
 
 const NEON_BASE = 1.55;
+/** World width of the sign's texture (0.9 mm per pixel). */
+const NEON_WIDTH = NEON_TEXTURE.width * 0.0009;
+const NEON_HEIGHT = NEON_TEXTURE.height * 0.0009;
+/** Seconds the tube takes to strike again after a colour change. */
+const RESTRIKE_S = 0.55;
 
 function NeonSign() {
   const fonts = useCanvasFonts();
-  const texture = usePainted(() => createNeonTexture(fonts), [fonts.epoch]);
+  const { hoveredRef, handlers } = useHotspot('neon');
+  const neon = useExperienceStore((s) => s.neon);
+  const colour = neonColour(neon);
+  const texture = usePainted(
+    () => createNeonTexture(fonts, colour.glow, colour.core),
+    [fonts.epoch, neon],
+  );
+  const lift = useRef(0);
+  const shown = useRef(neon);
+  const struckAt = useRef(-Infinity);
   const materialRef = useRef<MeshBasicMaterial>(null);
   const prefersInstant = useExperienceStore((s) => s.prefersInstantEntry);
 
   // A tube with a bad contact: a slow hum, and every few seconds a short
   // stutter. Two triggers on unrelated periods (≈4.5s and ≈7.4s) so the
   // stutters never settle into a rhythm; the second one is a harder drop-out.
-  useFrame((state) => {
+  useFrame((state, delta) => {
     const material = materialRef.current;
     if (!material || prefersInstant) return;
     const t = state.clock.elapsedTime;
@@ -43,14 +61,22 @@ function NeonSign() {
     const stutter = Math.sin(t * 1.4) > 0.955 ? -0.45 * Math.abs(Math.sin(t * 40)) : 0;
     const dropOut =
       Math.sin(t * 0.85 + 1.9) > 0.975 ? -0.7 * Math.abs(Math.sin(t * 27 + 0.6)) : 0;
-    const level = 1 + hum + Math.min(stutter, dropOut);
+    // a new colour strikes up from dark, the way a tube does
+    if (shown.current !== neon) {
+      shown.current = neon;
+      struckAt.current = t;
+    }
+    const struck = Math.min(1, (t - struckAt.current) / RESTRIKE_S);
+    lift.current = MathUtils.damp(lift.current, hoveredRef.current ? 1 : 0, 6, delta);
+    const level =
+      (1 + hum + Math.min(stutter, dropOut)) * struck * struck * (1 + 0.3 * lift.current);
     material.color.setScalar(NEON_BASE * level);
   });
 
   return (
     <group position={[...PLACEMENT.neon]}>
       <mesh position={[0, 0, 0.02]}>
-        <planeGeometry args={[0.92, 0.23]} />
+        <planeGeometry args={[NEON_WIDTH, NEON_HEIGHT]} />
         <meshBasicMaterial
           ref={materialRef}
           map={texture}
@@ -65,9 +91,10 @@ function NeonSign() {
       <Glow
         position={[0, -0.03, 0.006]}
         size={[1.9, 0.95]}
-        color={[1.0, 0.22, 0.6]}
+        color={colour.wash}
         opacity={0.3}
       />
+      <HitArea size={[1.0, 0.2, 0.06]} position={[0, 0, 0.03]} handlers={handlers} />
     </group>
   );
 }

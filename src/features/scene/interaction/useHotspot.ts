@@ -17,6 +17,9 @@ import { type HotspotId } from '@/types/experience';
 import { claimPointerCursor, releasePointerCursor } from './cursor';
 import { HOTSPOTS, activateHotspot } from './hotspots';
 
+/** How far the pointer may travel between press and release and still click. */
+const MAX_CLICK_TRAVEL_PX = 12;
+
 export function useHotspot(id: HotspotId) {
   const invalidate = useThree((s) => s.invalidate);
   const enabled = useExperienceStore(
@@ -45,6 +48,18 @@ export function useHotspot(id: HotspotId) {
 
   useEffect(() => release, [release]);
 
+  // Focused from the keyboard (`RoomNav`): respond exactly as if hovered.
+  useEffect(() => {
+    let byKeyboard = false;
+    return useExperienceStore.subscribe(({ hovered }) => {
+      const now = hovered?.id === id && hovered.viaKeyboard === true;
+      if (now === byKeyboard) return;
+      byKeyboard = now;
+      hoveredRef.current = now;
+      invalidate();
+    });
+  }, [id, invalidate]);
+
   const handlers = useMemo(
     () => ({
       onPointerOver: (event: ThreeEvent<PointerEvent>) => {
@@ -67,6 +82,8 @@ export function useHotspot(id: HotspotId) {
       onClick: (event: ThreeEvent<MouseEvent>) => {
         if (!enabledRef.current) return;
         event.stopPropagation();
+        // the end of a swipe along the desk is not a click on what it ended on
+        if (event.delta > MAX_CLICK_TRAVEL_PX) return;
         release();
         activateHotspot(id);
         invalidate();

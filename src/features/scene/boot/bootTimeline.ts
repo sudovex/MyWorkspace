@@ -19,6 +19,7 @@
  * `BootOverlay` is the only caller; it supplies `localMs` from its own
  * `requestAnimationFrame` loop.
  */
+import { siteConfig } from '@/config/site';
 import { easeOutCubic, easeInOutCubic } from '../utils/easing';
 
 export const BLACK_HOLD_MS = 400;
@@ -37,7 +38,7 @@ export const POST_CLEAR_AT_MS =
 export const POST_PHASE_MS = POST_CLEAR_AT_MS + CLEAR_TO_FILL_MS;
 
 export const POST_LINES = [
-  'WorkspaceOS v1.0.0',
+  `${siteConfig.osName} v${siteConfig.osVersion}`,
   'Loading developer profile...',
   'Preparing environment...',
 ] as const;

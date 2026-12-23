@@ -19,6 +19,7 @@
  * because that is light, not text.
  */
 import { useEffect, useRef, useState } from 'react';
+import { asset } from '@/lib/asset';
 import { INTRO_PHASES, useExperienceStore } from '@/stores/experienceStore';
 import {
   BLACK_HOLD_MS,
@@ -309,8 +310,21 @@ export function BootOverlay() {
       </div>
 
       {inIntro && skipHint && (
-        <div className="pointer-events-none fixed right-5 bottom-5 z-50 font-mono text-[11px] tracking-wide text-white/40">
-          click or press any key to skip
+        <div className="pointer-events-none fixed inset-x-5 bottom-5 z-50 flex items-end justify-between gap-6 font-mono text-[11px] tracking-wide text-white/55">
+          <a
+            href={asset('/resume/')}
+            // not a "skip the intro" click
+            onPointerDown={(event) => event.nativeEvent.stopImmediatePropagation()}
+            className="pointer-events-auto underline decoration-white/25 underline-offset-4 hover:text-white"
+          >
+            in a hurry? plain résumé
+          </a>
+          <span>
+            <span className="[@media(pointer:coarse)]:hidden">
+              click or press any key to skip
+            </span>
+            <span className="hidden [@media(pointer:coarse)]:inline">tap to skip</span>
+          </span>
         </div>
       )}
     </>

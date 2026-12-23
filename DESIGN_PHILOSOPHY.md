@@ -61,8 +61,7 @@ These override convenience. If a change violates one of these, don't make it.
    locked, the next pass polishes timing, easing, and composition — it does
    not introduce new mechanics.
 6. **Content is local and typed.** `src/content/` is TS + MDX,
-   server-renderable for SEO/a11y. Supabase is for _submissions only_, never
-   for content.
+   server-renderable for SEO/a11y. There is no database.
 7. **No third-party windowing library.** The window manager is hand-built.
 8. **Respect the user's time.** Runtime budgets are hard limits, not
    aspirations.
